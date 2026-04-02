@@ -1,0 +1,40 @@
+name: support-ops
+version: "1.0.0"
+description: >
+  A customer support operations environment where an AI agent processes
+  support tickets by classifying them, generating resolutions, and
+  deciding escalation routing. Rewards are based on accuracy and quality.
+
+tasks:
+  - name: ticket-classify
+    description: >
+      Given a raw support ticket, classify it by category (billing, technical,
+      account, general) and priority (low, medium, high, critical).
+    max_steps: 5
+    reward_range: [0.0, 1.0]
+
+  - name: ticket-resolve
+    description: >
+      Given a classified support ticket, generate a professional resolution
+      response. Reward is based on relevance, completeness, and tone.
+    max_steps: 5
+    reward_range: [0.0, 1.0]
+
+  - name: ticket-escalate
+    description: >
+      Given a support ticket and its classification, decide whether to
+      escalate (and to which team) or resolve at tier-1. Reward is based
+      on correct routing decisions.
+    max_steps: 5
+    reward_range: [0.0, 1.0]
+
+server:
+  port: 7860
+  endpoints:
+    reset: POST /reset
+    step: POST /step
+    state: GET /state
+
+docker:
+  base_image: python:3.11-slim
+  expose_port: 7860
