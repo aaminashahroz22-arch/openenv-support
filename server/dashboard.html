@@ -153,6 +153,33 @@ textarea{resize:vertical;min-height:72px;line-height:1.5}
 .right-col{display:flex;flex-direction:column;gap:16px}
 </style>
 </head>
+<script>
+async function startTask() {
+  const res = await fetch("/reset", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({})
+  });
+
+  const data = await res.json();
+  document.getElementById("output").innerText =
+    JSON.stringify(data, null, 2);
+}
+
+async function takeStep() {
+  const res = await fetch("/step", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: { label: "billing" }
+    })
+  });
+
+  const data = await res.json();
+  document.getElementById("output").innerText =
+    JSON.stringify(data, null, 2);
+}
+</script>
 <body>
 
 <div class="shell">
