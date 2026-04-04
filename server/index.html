@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Support-Ops OpenEnv</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0e0f11;color:#e8eaf0;font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.5}
+:root{
+  --bg:#0e0f11;--surface:#16181c;--surface2:#1e2026;--surface3:#262930;
+  --border:#2e3138;--border2:#3a3e48;--text:#e8eaf0;--muted:#7a7f8e;
+  --subtle:#4a4f5c;--accent:#6c63ff;--accent2:#a78bfa;
+  --green:#22c55e;--amber:#f59e0b;--red:#ef4444;--teal:#14b8a6;--pink:#ec4899;
+  --font-head:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;--font-mono:'DM Mono',monospace;
+}
+
+.shell{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+
+/* sidebar */
+.sidebar{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.logo{padding:20px 20px 16px;border-bottom:1px solid var(--border)}
+.logo-mark{display:flex;align-items:center;gap:10px}
+.logo-icon{width:28px;height:28px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:14px;height:14px;fill:white}
+.logo-name{font-family:var(--font-head);font-weight:700;font-size:15px;letter-spacing:-0.3px}
+.logo-badge{font-size:10px;font-family:var(--font-mono);color:var(--muted);margin-top:2px}
+.nav{padding:12px 10px;flex:1}
+.nav-section{font-size:10px;font-family:var(--font-mono);color:var(--subtle);letter-spacing:0.08em;text-transform:uppercase;padding:8px 10px 6px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:13px;color:var(--muted);transition:all 0.15s;margin-bottom:1px}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:rgba(108,99,255,0.12);color:var(--accent2)}
+.nav-item svg{width:15px;height:15px;flex-shrink:0}
+.nav-dot{width:6px;height:6px;border-radius:50%;background:var(--green);margin-left:auto;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.sidebar-footer{padding:14px 16px;border-top:1px solid var(--border)}
+.status-row{display:flex;align-items:center;gap:8px}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.status-text{font-size:12px;color:var(--muted)}
+
+/* main */
+.main{display:flex;flex-direction:column;overflow:hidden}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-bottom:1px solid var(--border);background:var(--surface)}
+.page-title{font-family:var(--font-head);font-weight:600;font-size:18px;letter-spacing:-0.4px}
+.topbar-actions{display:flex;gap:8px;align-items:center}
+.chip{display:flex;align-items:center;gap:6px;padding:5px 12px;border:1px solid var(--border2);border-radius:20px;font-size:12px;font-family:var(--font-mono);color:var(--muted);cursor:pointer;transition:all 0.15s}
+.chip:hover{border-color:var(--accent);color:var(--accent2)}
+.chip.active{border-color:var(--accent);background:rgba(108,99,255,0.1);color:var(--accent2)}
+.run-btn{display:flex;align-items:center;gap:7px;padding:7px 16px;background:var(--accent);border-radius:7px;font-size:13px;font-weight:500;color:white;cursor:pointer;border:none;font-family:var(--font-body);transition:all 0.15s}
+.run-btn:hover{background:#5a52e0}
+.run-btn svg{width:13px;height:13px;fill:white}
+.content{flex:1;padding:24px 28px;overflow-y:auto;display:grid;gap:20px}
+
+/* stats */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
+.stat-label{font-size:11px;font-family:var(--font-mono);color:var(--muted);letter-spacing:0.04em;text-transform:uppercase;margin-bottom:10px}
+.stat-value{font-family:var(--font-head);font-size:26px;font-weight:700;letter-spacing:-1px;line-height:1}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:6px;display:flex;align-items:center;gap:5px}
+.delta{font-size:11px;font-family:var(--font-mono);padding:2px 6px;border-radius:4px}
+.delta.up{background:rgba(34,197,94,0.12);color:var(--green)}
+
+/* two col */
+.two-col{display:grid;grid-template-columns:1fr 360px;gap:16px}
+
+/* panel */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.panel-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border)}
+.panel-title{font-family:var(--font-head);font-weight:600;font-size:14px}
+.panel-meta{font-size:11px;font-family:var(--font-mono);color:var(--muted)}
+.task-tabs{display:flex;gap:2px;padding:12px 16px 0;border-bottom:1px solid var(--border)}
+.task-tab{padding:7px 14px;border-radius:7px 7px 0 0;font-size:12px;font-family:var(--font-mono);color:var(--muted);cursor:pointer;border:1px solid transparent;border-bottom:none;margin-bottom:-1px;transition:all 0.15s}
+.task-tab:hover{color:var(--text)}
+.task-tab.active{background:var(--surface2);border-color:var(--border);color:var(--accent2)}
+.task-body{padding:18px}
+
+/* ticket */
+.ticket-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.ticket-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px}
+.ticket-id{font-size:10px;font-family:var(--font-mono);color:var(--subtle);letter-spacing:0.05em}
+.ticket-subject{font-weight:500;font-size:14px;margin-bottom:6px}
+.ticket-body-text{font-size:12px;color:var(--muted);line-height:1.6}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:10px;font-family:var(--font-mono);padding:3px 8px;border-radius:4px;letter-spacing:0.03em}
+.tag.billing{background:rgba(245,158,11,0.12);color:#f59e0b;border:1px solid rgba(245,158,11,0.2)}
+.tag.technical{background:rgba(108,99,255,0.12);color:#a78bfa;border:1px solid rgba(108,99,255,0.2)}
+.tag.account{background:rgba(20,184,166,0.12);color:#14b8a6;border:1px solid rgba(20,184,166,0.2)}
+.tag.general{background:rgba(122,127,142,0.12);color:#7a7f8e;border:1px solid rgba(122,127,142,0.2)}
+.tag.high{background:rgba(239,68,68,0.1);color:#ef4444;border:1px solid rgba(239,68,68,0.2)}
+.tag.critical{background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)}
+.tag.medium{background:rgba(245,158,11,0.1);color:#f59e0b;border:1px solid rgba(245,158,11,0.15)}
+.tag.low{background:rgba(34,197,94,0.1);color:#22c55e;border:1px solid rgba(34,197,94,0.15)}
+
+/* forms */
+.action-form{display:grid;gap:10px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-label{font-size:10px;font-family:var(--font-mono);color:var(--muted);letter-spacing:0.05em;text-transform:uppercase}
+select,textarea{background:var(--surface3);border:1px solid var(--border2);border-radius:6px;color:var(--text);font-family:var(--font-body);font-size:13px;padding:7px 10px;outline:none;transition:border-color 0.15s;width:100%}
+select:focus,textarea:focus{border-color:var(--accent)}
+textarea{resize:vertical;min-height:72px;line-height:1.5}
+.submit-row{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.btn-ghost{padding:7px 14px;border:1px solid var(--border2);border-radius:6px;background:none;color:var(--muted);font-family:var(--font-body);font-size:12px;cursor:pointer;transition:all 0.15s}
+.btn-ghost:hover{color:var(--text);background:var(--surface3)}
+.btn-primary{padding:7px 16px;border:none;border-radius:6px;background:var(--accent);color:white;font-family:var(--font-body);font-size:12px;font-weight:500;cursor:pointer;transition:all 0.15s}
+.btn-primary:hover{background:#5a52e0}
+
+/* step log */
+.step-log{display:flex;flex-direction:column;gap:6px;margin-top:14px;max-height:220px;overflow-y:auto}
+.step-entry{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 12px;background:var(--surface3);border-radius:6px;border:1px solid var(--border);font-size:12px}
+.step-n{font-family:var(--font-mono);color:var(--subtle);font-size:10px}
+.step-action{font-family:var(--font-mono);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step-reward{font-family:var(--font-mono);font-size:11px;font-weight:500}
+.step-reward.good{color:var(--green)}
+.step-reward.mid{color:var(--amber)}
+.step-reward.bad{color:var(--red)}
+
+/* score ring */
+.score-ring-wrap{display:flex;flex-direction:column;align-items:center;padding:24px 20px 20px}
+.ring-labels{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:0 18px 18px;width:100%}
+.ring-label{text-align:center}
+.rl-name{font-size:10px;font-family:var(--font-mono);color:var(--muted);letter-spacing:0.04em;text-transform:uppercase;margin-bottom:4px}
+.rl-val{font-family:var(--font-head);font-size:18px;font-weight:700}
+
+/* reward bars */
+.reward-bars{padding:14px 18px;display:grid;gap:10px}
+.rbar-row{display:flex;flex-direction:column;gap:5px}
+.rbar-head{display:flex;justify-content:space-between;align-items:center}
+.rbar-name{font-size:11px;font-family:var(--font-mono);color:var(--muted)}
+.rbar-val{font-size:11px;font-family:var(--font-mono);font-weight:500}
+.rbar-track{height:4px;background:var(--surface3);border-radius:2px;overflow:hidden}
+.rbar-fill{height:100%;border-radius:2px;transition:width 1s cubic-bezier(0.4,0,0.2,1)}
+
+/* terminal */
+.terminal{background:#0a0b0d;padding:14px 16px;font-family:var(--font-mono);font-size:11px;line-height:1.8;max-height:200px;overflow-y:auto}
+.log-line{display:flex;gap:8px;margin-bottom:2px}
+.log-tag{padding:1px 6px;border-radius:3px;font-size:10px;font-weight:500;flex-shrink:0;margin-top:2px}
+.log-tag.start{background:rgba(108,99,255,0.25);color:var(--accent2)}
+.log-tag.step{background:rgba(20,184,166,0.2);color:var(--teal)}
+.log-tag.end{background:rgba(34,197,94,0.15);color:var(--green)}
+.log-tag.dbg{background:rgba(122,127,142,0.15);color:var(--muted)}
+.log-text{color:#8a8f9e;word-break:break-all}
+.log-text .pos{color:var(--green)}
+.log-text .warn{color:var(--amber)}
+.log-text .hl{color:var(--text)}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeIn 0.2s ease}
+
+.right-col{display:flex;flex-direction:column;gap:16px}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V8l8 5 8-5v10zm-8-7L4 6h16l-8 5z"/></svg>
+        </div>
+        <div>
+          <div class="logo-name">Support-Ops</div>
+          <div class="logo-badge">openenv v1.0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <div class="nav-section">Workspace</div>
+      <div class="nav-item active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+        <div class="nav-dot"></div>
+      </div>
+      <div class="nav-item" onclick="runEpisode()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5,3 19,12 5,21"/></svg>
+        Run Episode
+      </div>
+
+      <div class="nav-section" style="margin-top:8px">Tasks</div>
+      <div class="nav-item" id="nav-classify" onclick="selectTask('ticket-classify')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 7h10M7 12h7M7 17h4"/><rect x="2" y="3" width="20" height="18" rx="2"/></svg>
+        ticket-classify
+      </div>
+      <div class="nav-item" id="nav-resolve" onclick="selectTask('ticket-resolve')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+        ticket-resolve
+      </div>
+      <div class="nav-item" id="nav-escalate" onclick="selectTask('ticket-escalate')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="17 11 12 6 7 11"/><polyline points="17 18 12 13 7 18"/></svg>
+        ticket-escalate
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="status-row">
+        <div class="status-dot"></div>
+        <div class="status-text">Server running · port 7860</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="page-title">Environment Dashboard</div>
+      <div class="topbar-actions">
+        <div class="chip active" onclick="cycleSeed()">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+          seed: <span id="seed-val">42</span>
+        </div>
+        <button class="run-btn" onclick="runEpisode()">
+          <svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+          Run Episode
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- STATS ROW -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Episodes Run</div>
+          <div class="stat-value" id="stat-episodes">0</div>
+          <div class="stat-sub"><span class="delta up" id="stat-ep-delta">—</span> this session</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Avg Score</div>
+          <div class="stat-value" id="stat-avg">—</div>
+          <div class="stat-sub" style="color:var(--muted)">across all tasks</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Best Score</div>
+          <div class="stat-value" id="stat-best" style="color:var(--green)">—</div>
+          <div class="stat-sub" style="color:var(--muted)">single episode</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Success Rate</div>
+          <div class="stat-value" id="stat-success">—</div>
+          <div class="stat-sub" style="color:var(--muted)">threshold ≥ 0.50</div>
+        </div>
+      </div>
+
+      <!-- TWO COL -->
+      <div class="two-col">
+
+        <!-- LEFT -->
+        <div style="display:flex;flex-direction:column;gap:16px">
+
+          <!-- Task Runner -->
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">Task Runner</div>
+              <div class="panel-meta" id="panel-task-meta">ticket-classify · T001</div>
+            </div>
+            <div class="task-tabs">
+              <div class="task-tab active" id="tab-classify" onclick="selectTask('ticket-classify')">classify</div>
+              <div class="task-tab" id="tab-resolve" onclick="selectTask('ticket-resolve')">resolve</div>
+              <div class="task-tab" id="tab-escalate" onclick="selectTask('ticket-escalate')">escalate</div>
+            </div>
+            <div class="task-body">
+              <div class="ticket-card">
+                <div class="ticket-header">
+                  <span class="ticket-id" id="tc-id">T001</span>
+                  <div class="tags" id="tc-tags"></div>
+                </div>
+                <div class="ticket-subject" id="tc-subject">Charged twice for subscription</div>
+                <div class="ticket-body-text" id="tc-body">Hi, I noticed my credit card was charged $29.99 twice this month for my Pro subscription. This is clearly an error. Please refund the duplicate charge immediately or I will dispute it.</div>
+              </div>
+
+              <!-- classify form -->
+              <div id="form-classify" class="action-form">
+                <div class="form-row">
+                  <div class="form-group">
+                    <div class="form-label">Category</div>
+                    <select id="sel-category">
+                      <option value="billing">billing</option>
+                      <option value="technical">technical</option>
+                      <option value="account">account</option>
+                      <option value="general">general</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <div class="form-label">Priority</div>
+                    <select id="sel-priority">
+                      <option value="low">low</option>
+                      <option value="medium">medium</option>
+                      <option value="high" selected>high</option>
+                      <option value="critical">critical</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="submit-row">
+                  <button class="btn-ghost" onclick="resetEpisode()">Reset</button>
+                  <button class="btn-primary" onclick="submitAction()">Submit action →</button>
+                </div>
+              </div>
+
+              <!-- resolve form -->
+              <div id="form-resolve" class="action-form" style="display:none">
+                <div class="form-group">
+                  <div class="form-label">Resolution Response</div>
+                  <textarea id="txt-response" rows="4" placeholder="Thank you for reaching out. I apologize for the inconvenience..."></textarea>
+                </div>
+                <div class="submit-row">
+                  <button class="btn-ghost" onclick="resetEpisode()">Reset</button>
+                  <button class="btn-primary" onclick="submitAction()">Submit action →</button>
+                </div>
+              </div>
+
+              <!-- escalate form -->
+              <div id="form-escalate" class="action-form" style="display:none">
+                <div class="form-row">
+                  <div class="form-group">
+                    <div class="form-label">Escalate?</div>
+                    <select id="sel-escalate">
+                      <option value="false">No — resolve at tier-1</option>
+                      <option value="true">Yes — escalate</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <div class="form-label">Team</div>
+                    <select id="sel-team">
+                      <option value="">— none —</option>
+                      <option value="engineering">engineering</option>
+                      <option value="security">security</option>
+                      <option value="sales">sales</option>
+                      <option value="billing_ops">billing_ops</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="submit-row">
+                  <button class="btn-ghost" onclick="resetEpisode()">Reset</button>
+                  <button class="btn-primary" onclick="submitAction()">Submit action →</button>
+                </div>
+              </div>
+
+              <!-- step log -->
+              <div id="step-log-wrap" style="display:none">
+                <div style="font-size:10px;font-family:var(--font-mono);color:var(--subtle);letter-spacing:0.05em;text-transform:uppercase;margin:14px 0 8px">Step history</div>
+                <div class="step-log" id="step-log"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Terminal -->
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">stdout · inference log</div>
+              <div class="panel-meta" id="log-status">waiting…</div>
+            </div>
+            <div class="terminal" id="terminal">
+              <div class="log-line">
+                <span class="log-tag dbg">DBG</span>
+                <span class="log-text">Environment ready. Run an episode to see structured logs.</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- RIGHT -->
+        <div class="right-col">
+
+          <!-- Score ring -->
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">Episode Score</div>
+              <div class="panel-meta" id="ep-id-label">no episode</div>
+            </div>
+            <div class="score-ring-wrap">
+              <svg width="160" height="160" viewBox="0 0 160 160">
+                <circle cx="80" cy="80" r="62" fill="none" stroke="#1e2026" stroke-width="14"/>
+                <circle cx="80" cy="80" r="62" fill="none" stroke="#2e3138" stroke-width="14"
+                  stroke-dasharray="389.6" stroke-dashoffset="0"
+                  transform="rotate(-90 80 80)"/>
+                <circle cx="80" cy="80" r="62" fill="none" stroke="#6c63ff" stroke-width="14"
+                  stroke-dasharray="389.6" stroke-dashoffset="389.6" stroke-linecap="round"
+                  transform="rotate(-90 80 80)" id="score-arc"
+                  style="transition:stroke-dashoffset 1s cubic-bezier(0.4,0,0.2,1),stroke 0.5s"/>
+                <text x="80" y="74" text-anchor="middle" font-family="Syne,sans-serif" font-size="30" font-weight="700" fill="#e8eaf0" id="score-big">—</text>
+                <text x="80" y="96" text-anchor="middle" font-family="DM Mono,monospace" font-size="11" fill="#7a7f8e">score</text>
+              </svg>
+            </div>
+            <div class="ring-labels">
+              <div class="ring-label">
+                <div class="rl-name">Steps</div>
+                <div class="rl-val" id="rl-steps">—</div>
+              </div>
+              <div class="ring-label">
+                <div class="rl-name">Best</div>
+                <div class="rl-val" id="rl-best" style="color:var(--green)">—</div>
+              </div>
+              <div class="ring-label">
+                <div class="rl-name">Done</div>
+                <div class="rl-val" id="rl-done">—</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reward breakdown -->
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">Reward breakdown</div>
+              <div class="panel-meta">per task · session best</div>
+            </div>
+            <div class="reward-bars">
+              <div class="rbar-row">
+                <div class="rbar-head">
+                  <span class="rbar-name">ticket-classify</span>
+                  <span class="rbar-val" id="rb-classify" style="color:var(--accent2)">—</span>
+                </div>
+                <div class="rbar-track"><div class="rbar-fill" id="rf-classify" style="width:0%;background:#6c63ff"></div></div>
+              </div>
+              <div class="rbar-row">
+                <div class="rbar-head">
+                  <span class="rbar-name">ticket-resolve</span>
+                  <span class="rbar-val" id="rb-resolve" style="color:var(--teal)">—</span>
+                </div>
+                <div class="rbar-track"><div class="rbar-fill" id="rf-resolve" style="width:0%;background:#14b8a6"></div></div>
+              </div>
+              <div class="rbar-row">
+                <div class="rbar-head">
+                  <span class="rbar-name">ticket-escalate</span>
+                  <span class="rbar-val" id="rb-escalate" style="color:var(--pink)">—</span>
+                </div>
+                <div class="rbar-track"><div class="rbar-fill" id="rf-escalate" style="width:0%;background:#ec4899"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Grader weights -->
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">Grader weights</div>
+              <div class="panel-meta" id="grader-task-label">ticket-classify</div>
+            </div>
+            <div class="reward-bars" id="grader-weights"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const TICKETS = [
+  {id:'T001',subject:'Charged twice for subscription',body:'Hi, I noticed my credit card was charged $29.99 twice this month for my Pro subscription. This is clearly an error. Please refund the duplicate charge immediately or I will dispute it.',gt:{category:'billing',priority:'high',escalate:false,team:null,keywords:['refund','duplicate','apologize','investigate']}},
+  {id:'T002',subject:'App crashes on startup',body:"Your iOS app keeps crashing every time I open it. I'm on iPhone 14 running iOS 17.2. I've tried reinstalling three times. This has been happening for 2 days and I need it for work urgently.",gt:{category:'technical',priority:'high',escalate:true,team:'engineering',keywords:['crash','steps','version','workaround','engineer']}},
+  {id:'T003',subject:'How do I change my password?',body:"I forgot how to change my account password. Can you help me? I've looked at the settings but can't find it.",gt:{category:'account',priority:'low',escalate:false,team:null,keywords:['settings','profile','security','password','steps']}},
+  {id:'T004',subject:'Data breach – my account was hacked',body:'I received an email saying my account was accessed from Russia. I did not authorize this. My personal and payment information may be compromised. I need IMMEDIATE assistance.',gt:{category:'account',priority:'critical',escalate:true,team:'security',keywords:['secure','password','lock','investigate','security','team']}},
+  {id:'T005',subject:'Question about enterprise pricing',body:'We are evaluating your product for 500 seats. Could you send me information about enterprise pricing, volume discounts, and SLA options? We have a budget decision next week.',gt:{category:'billing',priority:'medium',escalate:true,team:'sales',keywords:['enterprise','pricing','contact','sales','team']}},
+  {id:'T006',subject:'API rate limits too restrictive',body:"The API rate limit of 100 req/min is blocking our production pipeline. We're on the Business plan. We need at least 500 req/min.",gt:{category:'technical',priority:'medium',escalate:false,team:null,keywords:['rate','limit','plan','upgrade','api']}},
+  {id:'T007',subject:'Cancel my subscription',body:"I'd like to cancel my subscription effective immediately. Please confirm cancellation and ensure I'm not billed next month.",gt:{category:'billing',priority:'medium',escalate:false,team:null,keywords:['cancel','confirm','billing','effective','refund']}},
+  {id:'T008',subject:'Salesforce integration not working',body:"The Salesforce integration stopped syncing records 3 days ago. We're seeing error code SF-4021 in the logs. This is affecting our sales team's ability to track leads.",gt:{category:'technical',priority:'high',escalate:true,team:'engineering',keywords:['error','SF-4021','sync','logs','engineer','salesforce']}},
+];
+
+const GRADER_WEIGHTS = {
+  'ticket-classify': [['category correct','×0.60',60,'#6c63ff'],['priority correct','×0.40',40,'#6c63ff66']],
+  'ticket-resolve':  [['keyword coverage','×0.50',50,'#14b8a6'],['length score','×0.30',30,'#14b8a666'],['tone score','×0.20',20,'#14b8a633']],
+  'ticket-escalate': [['escalate decision','×0.50',50,'#ec4899'],['team routing','×0.50',50,'#ec489966']],
+};
+
+const state = {
+  task: 'ticket-classify',
+  ticketIdx: 0,
+  step: 0,
+  done: false,
+  steps: [],
+  sessionEpisodes: 0,
+  allScores: [],
+  taskBests: {'ticket-classify':null,'ticket-resolve':null,'ticket-escalate':null},
+  seed: 42,
+};
+
+function gradeClassify(action, gt) {
+  const cat = (action.category||'').toLowerCase();
+  const pri = (action.priority||'').toLowerCase();
+  const catOk = cat === gt.category ? 1.0 : 0.0;
+  const priOrd = ['low','medium','high','critical'];
+  let priScore = pri === gt.priority ? 1.0 : 0.0;
+  if (!priScore) {
+    const di = Math.abs(priOrd.indexOf(gt.priority) - priOrd.indexOf(pri));
+    if (di === 1) priScore = 0.5;
+  }
+  return Math.round((0.6*catOk + 0.4*priScore)*1000)/1000;
+}
+
+function gradeResolve(action, gt) {
+  const resp = (action.response||'').toLowerCase();
+  if (!resp || resp.length < 20) return 0;
+  const kws = gt.keywords||[];
+  const matched = kws.filter(k => resp.includes(k.toLowerCase())).length;
+  const kwScore = kws.length ? matched/kws.length : 0;
+  const len = resp.length;
+  const lenScore = len < 50 ? 0.2 : len < 100 ? 0.5 : len <= 600 ? 1.0 : 0.8;
+  const toneScore = ['thank','apologize','sorry','understand','happy to help'].some(p => resp.includes(p)) ? 1.0 : 0.5;
+  return Math.round((0.5*kwScore + 0.3*lenScore + 0.2*toneScore)*1000)/1000;
+}
+
+function gradeEscalate(action, gt) {
+  const esc = action.escalate === 'true' || action.escalate === true;
+  const team = (action.team||'').toLowerCase()||null;
+  const escOk = esc === gt.escalate ? 1.0 : 0.0;
+  let teamScore = 0;
+  if (gt.escalate && esc) teamScore = team === gt.team ? 1.0 : 0.0;
+  else if (!gt.escalate && !esc) teamScore = 1.0;
+  return Math.round((0.5*escOk + 0.5*teamScore)*1000)/1000;
+}
+
+function getAction() {
+  if (state.task === 'ticket-classify') {
+    return {category: document.getElementById('sel-category').value, priority: document.getElementById('sel-priority').value};
+  } else if (state.task === 'ticket-resolve') {
+    return {response: document.getElementById('txt-response').value};
+  } else {
+    return {escalate: document.getElementById('sel-escalate').value, team: document.getElementById('sel-team').value||null};
+  }
+}
+
+function computeReward(action) {
+  const gt = TICKETS[state.ticketIdx].gt;
+  if (state.task === 'ticket-classify') return gradeClassify(action, gt);
+  if (state.task === 'ticket-resolve') return gradeResolve(action, gt);
+  return gradeEscalate(action, gt);
+}
+
+function submitAction() {
+  if (state.done) return;
+  const action = getAction();
+  const reward = computeReward(action);
+  state.step++;
+  const prevBest = state.steps.length ? Math.max(...state.steps.map(s => s.r)) : 0;
+  const newBest = Math.max(prevBest, reward);
+  const done = state.step >= 5 || reward >= 1.0;
+  state.done = done;
+  state.steps.push({n: state.step, action, r: reward, done});
+  const score = state.steps.reduce((s,x) => s+x.r, 0) / state.steps.length;
+  updateStepLog(state.steps);
+  updateScoreRing(score, newBest, state.step, done);
+  appendTerminalStep(state.step, action, reward, done);
+  if (done) {
+    const success = score >= 0.5;
+    appendTerminalEnd(success, state.step, score, state.steps.map(s => s.r));
+    state.sessionEpisodes++;
+    state.allScores.push(score);
+    state.taskBests[state.task] = Math.max(state.taskBests[state.task]||0, newBest);
+    updateStats();
+    updateRewardBars();
+  }
+}
+
+function resetEpisode() {
+  state.step = 0;
+  state.done = false;
+  state.steps = [];
+  state.ticketIdx = Math.floor(Math.random() * TICKETS.length);
+  updateTicketDisplay();
+  document.getElementById('step-log-wrap').style.display = 'none';
+  document.getElementById('step-log').innerHTML = '';
+  updateScoreRing(null, null, 0, false);
+  document.getElementById('ep-id-label').textContent = TICKETS[state.ticketIdx].id + ' · step 0';
+  document.getElementById('log-status').textContent = 'reset';
+  document.getElementById('panel-task-meta').textContent = state.task + ' · ' + TICKETS[state.ticketIdx].id;
+  appendTerminalLine('start', 'task=' + state.task + ' env=support-ops model=baseline');
+}
+
+function runEpisode() {
+  resetEpisode();
+}
+
+function updateTicketDisplay() {
+  const t = TICKETS[state.ticketIdx];
+  document.getElementById('tc-id').textContent = t.id;
+  document.getElementById('tc-subject').textContent = t.subject;
+  document.getElementById('tc-body').textContent = t.body;
+  const tagsEl = document.getElementById('tc-tags');
+  tagsEl.innerHTML = '';
+  [{label: t.gt.category, cls: t.gt.category}, {label: t.gt.priority, cls: t.gt.priority}].forEach(({label, cls}) => {
+    const s = document.createElement('span');
+    s.className = 'tag ' + cls;
+    s.textContent = label;
+    tagsEl.appendChild(s);
+  });
+  document.getElementById('ep-id-label').textContent = t.id + ' · step 0';
+}
+
+function updateStepLog(steps) {
+  document.getElementById('step-log-wrap').style.display = 'block';
+  const log = document.getElementById('step-log');
+  log.innerHTML = '';
+  steps.forEach(s => {
+    const div = document.createElement('div');
+    div.className = 'step-entry fade-in';
+    const cls = s.r >= 0.7 ? 'good' : s.r >= 0.4 ? 'mid' : 'bad';
+    const actionStr = JSON.stringify(s.action).replace(/"/g,'').slice(1,-1);
+    div.innerHTML = '<span class="step-n">s' + s.n + '</span><span class="step-action">' + actionStr + '</span><span class="step-reward ' + cls + '">' + s.r.toFixed(2) + '</span>';
+    log.appendChild(div);
+  });
+  log.scrollTop = log.scrollHeight;
+}
+
+function updateScoreRing(score, best, steps, done) {
+  const arc = document.getElementById('score-arc');
+  const bigEl = document.getElementById('score-big');
+  const circumference = 389.6;
+  if (score === null) {
+    arc.style.strokeDashoffset = circumference;
+    bigEl.textContent = '—';
+    arc.style.stroke = '#6c63ff';
+    document.getElementById('rl-steps').textContent = '—';
+    document.getElementById('rl-best').textContent = '—';
+    document.getElementById('rl-done').textContent = '—';
+    return;
+  }
+  arc.style.strokeDashoffset = circumference - score * circumference;
+  bigEl.textContent = score.toFixed(2);
+  arc.style.stroke = score >= 0.7 ? '#22c55e' : score >= 0.4 ? '#f59e0b' : '#ef4444';
+  document.getElementById('rl-steps').textContent = steps;
+  document.getElementById('rl-best').textContent = best !== null ? best.toFixed(2) : '—';
+  document.getElementById('rl-done').textContent = done ? '✓' : steps + '/5';
+  document.getElementById('ep-id-label').textContent = TICKETS[state.ticketIdx].id + ' · step ' + steps;
+}
+
+function updateStats() {
+  const n = state.sessionEpisodes;
+  document.getElementById('stat-episodes').textContent = n;
+  document.getElementById('stat-ep-delta').textContent = '+' + n;
+  if (state.allScores.length) {
+    const avg = state.allScores.reduce((a,b)=>a+b,0)/state.allScores.length;
+    const best = Math.max(...state.allScores);
+    const successRate = state.allScores.filter(s=>s>=0.5).length/state.allScores.length;
+    document.getElementById('stat-avg').textContent = avg.toFixed(2);
+    document.getElementById('stat-best').textContent = best.toFixed(2);
+    document.getElementById('stat-success').textContent = (successRate*100).toFixed(0) + '%';
+  }
+}
+
+function updateRewardBars() {
+  ['ticket-classify','ticket-resolve','ticket-escalate'].forEach(t => {
+    const short = t.split('-')[1];
+    const val = state.taskBests[t];
+    if (val !== null) {
+      document.getElementById('rb-' + short).textContent = val.toFixed(2);
+      document.getElementById('rf-' + short).style.width = (val * 100) + '%';
+    }
+  });
+}
+
+function updateGraderWeights(task) {
+  const weights = GRADER_WEIGHTS[task];
+  document.getElementById('grader-task-label').textContent = task;
+  document.getElementById('grader-weights').innerHTML = weights.map(([name, label, pct, color]) =>
+    '<div class="rbar-row"><div class="rbar-head"><span class="rbar-name">' + name + '</span><span class="rbar-val" style="color:var(--muted)">' + label + '</span></div><div class="rbar-track"><div class="rbar-fill" style="width:' + pct + '%;background:' + color + '"></div></div></div>'
+  ).join('');
+}
+
+function selectTask(task) {
+  state.task = task;
+  ['classify','resolve','escalate'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('active', task === 'ticket-' + t);
+    document.getElementById('nav-' + t).classList.toggle('active', task === 'ticket-' + t);
+    const form = document.getElementById('form-' + t);
+    if (form) form.style.display = task === 'ticket-' + t ? 'grid' : 'none';
+  });
+  updateGraderWeights(task);
+  resetEpisode();
+}
+
+function appendTerminalLine(type, text) {
+  const term = document.getElementById('terminal');
+  const div = document.createElement('div');
+  div.className = 'log-line fade-in';
+  const tagMap = {start:'START', step:'STEP', end:'END', dbg:'DBG'};
+  div.innerHTML = '<span class="log-tag ' + type + '">' + (tagMap[type]||type) + '</span><span class="log-text">' + text + '</span>';
+  term.appendChild(div);
+  term.scrollTop = term.scrollHeight;
+  document.getElementById('log-status').textContent = type === 'end' ? 'complete' : 'running…';
+}
+
+function appendTerminalStep(n, action, reward, done) {
+  const actionStr = JSON.stringify(action).slice(0,80);
+  const cls = reward >= 0.7 ? 'pos' : reward >= 0.4 ? 'warn' : '';
+  appendTerminalLine('step', 'step=' + n + ' action=' + actionStr + ' <span class="' + cls + '">reward=' + reward.toFixed(2) + '</span> done=' + done);
+}
+
+function appendTerminalEnd(success, steps, score, rewards) {
+  const rewardStr = rewards.map(r=>r.toFixed(2)).join(',');
+  appendTerminalLine('end', '<span class="' + (success?'pos':'warn') + '">success=' + success + '</span> steps=' + steps + ' score=' + score.toFixed(3) + ' rewards=' + rewardStr);
+}
+
+function cycleSeed() {
+  state.seed = [42,7,99,13,2025][Math.floor(Math.random()*5)];
+  document.getElementById('seed-val').textContent = state.seed;
+}
+
+// Init
+updateTicketDisplay();
+updateGraderWeights('ticket-classify');
+appendTerminalLine('dbg', 'Environment ready. Run an episode to see structured logs.');
+</script>
+</body>
+</html>
