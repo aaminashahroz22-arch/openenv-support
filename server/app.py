@@ -78,7 +78,18 @@ class StepResponse(BaseModel):
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
-
+@app.get("/")
+def root():
+    return {
+        "message": "Support-Ops OpenEnv is running",
+        "endpoints": {
+            "health": "/health",
+            "reset": "/reset",
+            "step": "/step",
+            "state": "/state",
+            "ui": "/ui"
+        }
+    }
 @app.get("/health")
 def health() -> Dict[str, str]:
     return {"status": "ok"}
