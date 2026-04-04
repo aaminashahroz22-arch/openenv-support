@@ -10,7 +10,7 @@ GET  /health  — Liveness check.
 """
 
 from __future__ import annotations
-
+from fastapi.staticfiles import StaticFiles
 import json
 import os
 from typing import Any, Dict, Optional
@@ -19,6 +19,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from fastapi.staticfiles import StaticFiles
 from server.support_env import SupportOpsEnv
 
 # ---------------------------------------------------------------------------
@@ -30,13 +31,15 @@ app = FastAPI(
     description="Customer support operations environment for OpenEnv benchmarks.",
     version="1.0.0",
 )
-
+app.mount("/ui", StaticFiles(directory="server", html=True), name="static")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.mount("/", StaticFiles(directory=".", html=True), name="static")
 
 # One shared environment instance per process.
 # For parallel evaluation, run separate processes.
