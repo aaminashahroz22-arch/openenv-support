@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """
 server/app.py — FastAPI server exposing the OpenEnv HTTP API.
 
@@ -7,19 +9,17 @@ POST /reset   — Reset (or start) an episode.
 POST /step    — Submit one action.
 GET  /state   — Return current state snapshot.
 GET  /health  — Liveness check.
+GET  /ui      — Dashboard page.
 """
 
-from __future__ import annotations
-from fastapi.staticfiles import StaticFiles
-import json
 import os
 from typing import Any, Dict, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from fastapi.staticfiles import StaticFiles
 from server.support_env import SupportOpsEnv
 
 # ---------------------------------------------------------------------------
@@ -31,7 +31,7 @@ app = FastAPI(
     description="Customer support operations environment for OpenEnv benchmarks.",
     version="1.0.0",
 )
-app.mount("/ui", StaticFiles(directory="server", html=True), name="static")
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -39,12 +39,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.mount("/", StaticFiles(directory=".", html=True), name="static")
-
-# One shared environment instance per process.
-# For parallel evaluation, run separate processes.
 _env: Optional[SupportOpsEnv] = None
-
 
 # ---------------------------------------------------------------------------
 # Request / Response models
@@ -140,14 +135,15 @@ def state() -> Dict[str, Any]:
     return _env.state()
 
 
+@app.get("/ui")
+def dashboard():
+    return FileResponse("server/dashboard.html")
+
+
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
 
-if __name__ == "__main__":
-    import uvicorn
-    port = int(os.getenv("PORT", "7860"))
-    uvicorn.run("app:app", host="0.0.0.0", port=port, reload=False)
 def main() -> None:
     import uvicorn
     port = int(os.getenv("PORT", "7860"))
